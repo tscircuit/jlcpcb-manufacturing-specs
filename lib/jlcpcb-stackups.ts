@@ -51,10 +51,11 @@ export function getJlcStackup({
   thickness,
   material = "fr4",
 }: JlcBoardConstruction): JlcStackup | undefined {
+  if (!Number.isFinite(thickness)) return undefined
   return jlcStackups.find(
     (stackup) =>
       stackup.num_layers === num_layers &&
-      stackup.thickness === thickness &&
+      Math.abs(stackup.thickness - thickness) <= 1e-9 &&
       stackup.material === material,
   )
 }
