@@ -1,6 +1,7 @@
 import type { LayerRef, PcbStackupLayer } from "circuit-json"
 
 type DielectricLayer = Extract<PcbStackupLayer, { layer_type: "dielectric" }>
+type SoldermaskLayer = Extract<PcbStackupLayer, { layer_type: "soldermask" }>
 
 export interface JlcStackup {
   name: string
@@ -22,7 +23,7 @@ export const jlcMask = {
   relative_permittivity: 3.8,
   // Estimated soldermask loss at 1 GHz.
   dielectric_characteristics: [{ frequency_hz: 1e9, loss_tangent: 0.025 }],
-} satisfies Extract<PcbStackupLayer, { layer_type: "soldermask" }>
+} satisfies SoldermaskLayer
 
 export function at(
   frequency_hz: number,
@@ -77,6 +78,16 @@ function getCopperLayerName(index: number, num_layers: number): LayerRef {
   return `inner${index}` as LayerRef
 }
 
+function copySoldermask(mask: SoldermaskLayer): SoldermaskLayer {
+  const copy = { ...mask }
+  if (mask.dielectric_characteristics) {
+    copy.dielectric_characteristics = mask.dielectric_characteristics.map(
+      (sample) => ({ ...sample }),
+    )
+  }
+  return copy
+}
+
 export function createJlcStackup({
   name,
   thickness,
@@ -87,13 +98,13 @@ export function createJlcStackup({
   name: string
   thickness: number
   dielectrics: Array<DielectricLayer | DielectricLayer[]>
-  soldermask?: Extract<PcbStackupLayer, { layer_type: "soldermask" }>
+  soldermask?: SoldermaskLayer
   outer_copper_thickness?: number
 }): JlcStackup {
   const num_layers = dielectrics.length + 1
   const layers: PcbStackupLayer[] = []
 
-  if (soldermask) layers.push({ ...soldermask })
+  if (soldermask) layers.push(copySoldermask(soldermask))
   for (let index = 0; index < num_layers; index++) {
     const isOuterLayer = index === 0 || index === num_layers - 1
     layers.push({
@@ -108,7 +119,7 @@ export function createJlcStackup({
     if (dielectric) layers.push(...[dielectric].flat())
   }
 
-  if (soldermask) layers.push({ ...soldermask })
+  if (soldermask) layers.push(copySoldermask(soldermask))
 
   return {
     name,

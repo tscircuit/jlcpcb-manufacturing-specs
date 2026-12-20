@@ -16,3 +16,14 @@ test("each preset includes soldermask on both faces", () => {
     ).toHaveLength(2)
   }
 })
+
+test("each soldermask face owns its dielectric data across the catalog", () => {
+  const masks = jlcStackups.flatMap(({ layers }) =>
+    layers.filter((layer) => layer.layer_type === "soldermask"),
+  )
+  const curves = masks.map((mask) => mask.dielectric_characteristics!)
+  const samples = curves.flat()
+
+  expect(new Set(curves).size).toBe(masks.length)
+  expect(new Set(samples).size).toBe(samples.length)
+})
